@@ -1,54 +1,33 @@
-// Reveal animations
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-        }
-    });
-}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
-
-document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-
-// Hamburger menu toggle
-const hamburger = document.querySelector('.nav-hamburger');
+// Mobile navigation
+const navToggle = document.querySelector('.nav-toggle');
 const navLinks = document.querySelector('.nav-links');
 
-if (hamburger && navLinks) {
-    hamburger.addEventListener('click', () => {
-        hamburger.classList.toggle('open');
-        navLinks.classList.toggle('mobile-open');
-        document.body.style.overflow = navLinks.classList.contains('mobile-open') ? 'hidden' : '';
-    });
-
-    navLinks.querySelectorAll('a[href^="#"]').forEach(link => {
-        link.addEventListener('click', () => {
-            hamburger.classList.remove('open');
-            navLinks.classList.remove('mobile-open');
-            document.body.style.overflow = '';
-        });
-    });
+if (navToggle && navLinks) {
+    const setOpen = (open) => {
+        navLinks.classList.toggle('open', open);
+        navToggle.setAttribute('aria-expanded', String(open));
+    };
+    navToggle.addEventListener('click', () => setOpen(!navLinks.classList.contains('open')));
+    navLinks.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
 }
 
-// Smooth anchor scrolling. Quote-button anchors carry ?offer=slug — strip it,
-// scroll to #contact, and pre-select the matching dropdown option.
+// Quote links carry #contact?offer=slug. Scroll to the form and pre-select the
+// matching dish. Plain anchors are left to the browser.
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
         const href = this.getAttribute('href');
         const [hash, query] = href.split('?');
         if (!hash) return;
         const target = document.querySelector(hash);
-        if (!target) return;
+        if (!target || !query) return;
         e.preventDefault();
-        if (query) {
-            const params = new URLSearchParams(query);
-            const offer = params.get('offer');
-            const sel = document.getElementById('offer-select');
-            if (offer && sel) {
-                const opt = Array.from(sel.options).find(o => o.value === offer);
-                if (opt) sel.value = offer;
-            }
+        const offer = new URLSearchParams(query).get('offer');
+        const sel = document.getElementById('offer-select');
+        if (offer && sel && Array.from(sel.options).some(o => o.value === offer)) {
+            sel.value = offer;
         }
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.scrollIntoView({ block: 'start' });
     });
 });
 
